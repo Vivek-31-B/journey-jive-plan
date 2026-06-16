@@ -3,9 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast, Toaster } from "sonner";
-import { ArrowLeft, BookmarkPlus, Download, Film, FolderHeart, Sparkles } from "lucide-react";
+import { ArrowLeft, BookmarkPlus, Download, FolderHeart, Sparkles } from "lucide-react";
 
-import { generateTrip, generateTeaserVideo } from "@/lib/trip.functions";
+import { generateTrip } from "@/lib/trip.functions";
 import type { Activity, SlotKey, Trip, TripParams } from "@/lib/trip.types";
 import { deleteTrip, getSavedTrips, saveTrip } from "@/lib/storage";
 import { downloadTripPdf } from "@/lib/trip-pdf";
@@ -15,7 +15,6 @@ import { DayCard } from "@/components/DayCard";
 import { LoadingState } from "@/components/LoadingState";
 import { ActivityDrawer } from "@/components/ActivityDrawer";
 import { MyTripsSheet } from "@/components/MyTripsSheet";
-import { VideoModal } from "@/components/VideoModal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,19 +33,11 @@ export const Route = createFileRoute("/")({
 function Index() {
   const router = useRouter();
   const generate = useServerFn(generateTrip);
-  const video = useServerFn(generateTeaserVideo);
 
   const [trip, setTrip] = useState<Trip | null>(null);
   const [savedTrips, setSavedTrips] = useState<Trip[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [drawer, setDrawer] = useState<{ slot: SlotKey; activity: Activity; dayIdx: number } | null>(null);
-  const [videoState, setVideoState] = useState<{
-    open: boolean;
-    loading: boolean;
-    url: string | null;
-    error?: string;
-    prompt: string;
-  }>({ open: false, loading: false, url: null, prompt: "" });
 
   useEffect(() => {
     setSavedTrips(getSavedTrips());
@@ -108,31 +99,6 @@ function Index() {
     });
   };
 
-  const handleTeaser = async () => {
-    if (!trip) return;
-    const highlights = trip.days.flatMap((d) => [d.slots.morning.title, d.slots.afternoon.title]);
-    setVideoState({ open: true, loading: true, url: null, prompt: "" });
-    try {
-      const res = await video({
-        data: { destination: trip.params.destination, days: trip.params.days, highlights },
-      });
-      setVideoState({
-        open: true,
-        loading: false,
-        url: res.videoUrl,
-        prompt: res.prompt,
-        error: res.error,
-      });
-    } catch (e) {
-      setVideoState({
-        open: true,
-        loading: false,
-        url: null,
-        prompt: "",
-        error: e instanceof Error ? e.message : "Failed",
-      });
-    }
-  };
 
   const heroVisible = !trip && !mutation.isPending;
   const drawerActivity = drawer?.activity ?? null;
@@ -250,12 +216,6 @@ function Index() {
                 >
                   <Download className="h-3.5 w-3.5" /> PDF
                 </button>
-                <button
-                  onClick={handleTeaser}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm text-primary-foreground hover:opacity-90"
-                >
-                  <Film className="h-3.5 w-3.5" /> Teaser
-                </button>
               </div>
             </div>
 
@@ -296,15 +256,6 @@ function Index() {
         onDelete={handleDelete}
       />
 
-      <VideoModal
-        open={videoState.open}
-        loading={videoState.loading}
-        videoUrl={videoState.url}
-        error={videoState.error}
-        prompt={videoState.prompt}
-        destination={trip?.params.destination ?? ""}
-        onClose={() => setVideoState((v) => ({ ...v, open: false }))}
-      />
     </div>
   );
 }
