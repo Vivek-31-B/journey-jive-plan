@@ -33,19 +33,11 @@ export const Route = createFileRoute("/")({
 function Index() {
   const router = useRouter();
   const generate = useServerFn(generateTrip);
-  const video = useServerFn(generateTeaserVideo);
 
   const [trip, setTrip] = useState<Trip | null>(null);
   const [savedTrips, setSavedTrips] = useState<Trip[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [drawer, setDrawer] = useState<{ slot: SlotKey; activity: Activity; dayIdx: number } | null>(null);
-  const [videoState, setVideoState] = useState<{
-    open: boolean;
-    loading: boolean;
-    url: string | null;
-    error?: string;
-    prompt: string;
-  }>({ open: false, loading: false, url: null, prompt: "" });
 
   useEffect(() => {
     setSavedTrips(getSavedTrips());
