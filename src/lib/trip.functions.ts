@@ -119,7 +119,7 @@ Budget: ${params.budget} — ${budgetGuide}.
 Travel style: ${params.style} — ${styleGuide}.
 Interests: ${params.interests.join(", ") || "general"}.
 
-${grounding ? `Use these real, current sources to ground every activity in real places. Prefer named venues from these snippets and include the matching sourceUrl when available:\n\n${grounding}\n\n` : ""}For each day produce a theme, a one-line vibe, a food tip, and three slots (morning, afternoon, evening). Each slot has a single chosen activity and exactly 2 alternates the user can swap to (same time block, similar cost, different vibe). Costs are per-person in a single currency consistent across the whole trip. totalBudget is the sum across all slots and days (lodging excluded). Keep titles to real specific places where possible, not generic categories.`;
+${grounding ? `Use these real, current sources to ground activities in real places. Prefer named venues from these snippets and include the matching source URL as sourceUrl (use empty string if none):\n\n${grounding}\n\n` : ""}For each day produce a theme, a one-line vibe, a food tip, and three slots (morning, afternoon, evening). Each slot has one chosen activity plus an alternates array with exactly 2 different activities for that same time block (similar cost, different vibe). Use empty string "" for sourceUrl when no link is available. Costs are per-person in a single currency consistent across the whole trip. totalBudget is the sum across all slots and days (lodging excluded). Keep titles to real specific places where possible.`;
 
     const gateway = createLovableAiGatewayProvider(lovableKey);
 
@@ -129,11 +129,39 @@ ${grounding ? `Use these real, current sources to ground every activity in real 
       prompt,
     });
 
+    // Normalize: strip empty sourceUrls, ensure 2 alternates per slot
+    const cleanActivity = (a: typeof experimental_output.days[number]["slots"]["morning"]) => ({
+      ...a,
+      sourceUrl: a.sourceUrl && a.sourceUrl.startsWith("http") ? a.sourceUrl : undefined,
+    });
+    const padAlts = (arr: typeof experimental_output.days[number]["slots"]["morning"][], fallback: typeof experimental_output.days[number]["slots"]["morning"]) => {
+      const cleaned = arr.map(cleanActivity);
+      while (cleaned.length < 2) cleaned.push(cleanActivity(fallback));
+      return cleaned.slice(0, 2);
+    };
+
+    const normalizedDays = experimental_output.days.map((d) => ({
+      ...d,
+      slots: {
+        morning: cleanActivity(d.slots.morning),
+        afternoon: cleanActivity(d.slots.afternoon),
+        evening: cleanActivity(d.slots.evening),
+      },
+      alternates: {
+        morning: padAlts(d.alternates.morning, d.slots.morning),
+        afternoon: padAlts(d.alternates.afternoon, d.slots.afternoon),
+        evening: padAlts(d.alternates.evening, d.slots.evening),
+      },
+    }));
+
     const trip: Trip = {
       id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       createdAt: Date.now(),
       params,
-      ...experimental_output,
+      summary: experimental_output.summary,
+      currency: experimental_output.currency,
+      totalBudget: experimental_output.totalBudget,
+      days: normalizedDays,
     };
     return trip;
   });
