@@ -99,31 +99,6 @@ function Index() {
     });
   };
 
-  const handleTeaser = async () => {
-    if (!trip) return;
-    const highlights = trip.days.flatMap((d) => [d.slots.morning.title, d.slots.afternoon.title]);
-    setVideoState({ open: true, loading: true, url: null, prompt: "" });
-    try {
-      const res = await video({
-        data: { destination: trip.params.destination, days: trip.params.days, highlights },
-      });
-      setVideoState({
-        open: true,
-        loading: false,
-        url: res.videoUrl,
-        prompt: res.prompt,
-        error: res.error,
-      });
-    } catch (e) {
-      setVideoState({
-        open: true,
-        loading: false,
-        url: null,
-        prompt: "",
-        error: e instanceof Error ? e.message : "Failed",
-      });
-    }
-  };
 
   const heroVisible = !trip && !mutation.isPending;
   const drawerActivity = drawer?.activity ?? null;
