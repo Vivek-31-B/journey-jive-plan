@@ -3,9 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast, Toaster } from "sonner";
-import { ArrowLeft, BookmarkPlus, Download, Film, FolderHeart, Sparkles } from "lucide-react";
+import { ArrowLeft, BookmarkPlus, Download, FolderHeart, Sparkles } from "lucide-react";
 
-import { generateTrip, generateTeaserVideo } from "@/lib/trip.functions";
+import { generateTrip } from "@/lib/trip.functions";
 import type { Activity, SlotKey, Trip, TripParams } from "@/lib/trip.types";
 import { deleteTrip, getSavedTrips, saveTrip } from "@/lib/storage";
 import { downloadTripPdf } from "@/lib/trip-pdf";
@@ -15,7 +15,6 @@ import { DayCard } from "@/components/DayCard";
 import { LoadingState } from "@/components/LoadingState";
 import { ActivityDrawer } from "@/components/ActivityDrawer";
 import { MyTripsSheet } from "@/components/MyTripsSheet";
-import { VideoModal } from "@/components/VideoModal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
