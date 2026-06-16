@@ -250,13 +250,6 @@ function Index() {
                 >
                   <Download className="h-3.5 w-3.5" /> PDF
                 </button>
-                <button
-                  onClick={handleTeaser}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm text-primary-foreground hover:opacity-90"
-                >
-                  <Film className="h-3.5 w-3.5" /> Teaser
-                </button>
-              </div>
             </div>
 
             {trip.summary && (
