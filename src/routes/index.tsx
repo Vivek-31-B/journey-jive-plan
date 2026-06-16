@@ -256,15 +256,6 @@ function Index() {
         onDelete={handleDelete}
       />
 
-      <VideoModal
-        open={videoState.open}
-        loading={videoState.loading}
-        videoUrl={videoState.url}
-        error={videoState.error}
-        prompt={videoState.prompt}
-        destination={trip?.params.destination ?? ""}
-        onClose={() => setVideoState((v) => ({ ...v, open: false }))}
-      />
     </div>
   );
 }
