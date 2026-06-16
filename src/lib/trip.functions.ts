@@ -10,7 +10,13 @@ const ActivitySchema = z.object({
   cost: z.number(),
   category: z.string(),
   rationale: z.string(),
-  sourceUrl: z.string().optional(),
+  sourceUrl: z.string(),
+});
+
+const SlotAlternates = z.object({
+  morning: z.array(ActivitySchema),
+  afternoon: z.array(ActivitySchema),
+  evening: z.array(ActivitySchema),
 });
 
 const TripSchema = z.object({
@@ -28,11 +34,7 @@ const TripSchema = z.object({
         afternoon: ActivitySchema,
         evening: ActivitySchema,
       }),
-      alternates: z.object({
-        morning: z.array(ActivitySchema).length(2),
-        afternoon: z.array(ActivitySchema).length(2),
-        evening: z.array(ActivitySchema).length(2),
-      }),
+      alternates: SlotAlternates,
     }),
   ),
 });
