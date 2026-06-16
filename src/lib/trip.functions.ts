@@ -119,28 +119,44 @@ Budget: ${params.budget} — ${budgetGuide}.
 Travel style: ${params.style} — ${styleGuide}.
 Interests: ${params.interests.join(", ") || "general"}.
 
-${grounding ? `Use these real, current sources to ground activities in real places. Prefer named venues from these snippets and include the matching source URL as sourceUrl (use empty string if none):\n\n${grounding}\n\n` : ""}For each day produce a theme, a one-line vibe, a food tip, and three slots (morning, afternoon, evening). Each slot has one chosen activity plus an alternates array with exactly 2 different activities for that same time block (similar cost, different vibe). Use empty string "" for sourceUrl when no link is available. Costs are per-person in a single currency consistent across the whole trip. totalBudget is the sum across all slots and days (lodging excluded). Keep titles to real specific places where possible.`;
+${grounding ? `Use these real, current sources to ground activities in real places. Prefer named venues from these snippets and include the matching source URL as sourceUrl (use empty string if none):\n\n${grounding}\n\n` : ""}For each day produce a theme, a one-line vibe, a food tip, and three slots (morning, afternoon, evening). Each slot has one chosen activity plus an alternates array with exactly 2 different activities for that same time block (similar cost, different vibe). Use empty string "" for sourceUrl when no link is available. Costs are per-person in a single currency consistent across the whole trip. totalBudget is the sum across all slots and days (lodging excluded). Keep titles to real specific places where possible.
+
+Respond with ONLY a single JSON object matching this TypeScript type, no prose, no markdown fences:
+type Activity = { title: string; time: string; cost: number; category: string; rationale: string; sourceUrl: string };
+type Day = { day: number; theme: string; foodTip: string; vibe: string; slots: { morning: Activity; afternoon: Activity; evening: Activity }; alternates: { morning: Activity[]; afternoon: Activity[]; evening: Activity[] } };
+type Trip = { summary: string; currency: string; totalBudget: number; days: Day[] };`;
 
     const gateway = createLovableAiGatewayProvider(lovableKey);
 
-    const { experimental_output } = await generateText({
+    const { text } = await generateText({
       model: gateway("google/gemini-3-flash-preview"),
-      experimental_output: Output.object({ schema: TripSchema }),
       prompt,
     });
 
-    // Normalize: strip empty sourceUrls, ensure 2 alternates per slot
-    const cleanActivity = (a: typeof experimental_output.days[number]["slots"]["morning"]) => ({
+    // Extract JSON object from response (model may wrap in fences or add stray text)
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("AI did not return JSON");
+    let raw: z.infer<typeof TripSchema>;
+    try {
+      const parsed = JSON.parse(jsonMatch[0]);
+      raw = TripSchema.parse(parsed);
+    } catch (e) {
+      console.error("Trip JSON parse failed", e, text.slice(0, 500));
+      throw new Error("AI returned malformed itinerary — please try again");
+    }
+
+    type ParsedActivity = z.infer<typeof ActivitySchema>;
+    const cleanActivity = (a: ParsedActivity): ParsedActivity => ({
       ...a,
-      sourceUrl: a.sourceUrl && a.sourceUrl.startsWith("http") ? a.sourceUrl : undefined,
+      sourceUrl: a.sourceUrl && a.sourceUrl.startsWith("http") ? a.sourceUrl : "",
     });
-    const padAlts = (arr: typeof experimental_output.days[number]["slots"]["morning"][], fallback: typeof experimental_output.days[number]["slots"]["morning"]) => {
-      const cleaned = arr.map(cleanActivity);
+    const padAlts = (arr: ParsedActivity[], fallback: ParsedActivity): ParsedActivity[] => {
+      const cleaned = (arr ?? []).map(cleanActivity);
       while (cleaned.length < 2) cleaned.push(cleanActivity(fallback));
       return cleaned.slice(0, 2);
     };
 
-    const normalizedDays = experimental_output.days.map((d) => ({
+    const normalizedDays = raw.days.map((d) => ({
       ...d,
       slots: {
         morning: cleanActivity(d.slots.morning),
@@ -158,9 +174,9 @@ ${grounding ? `Use these real, current sources to ground activities in real plac
       id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       createdAt: Date.now(),
       params,
-      summary: experimental_output.summary,
-      currency: experimental_output.currency,
-      totalBudget: experimental_output.totalBudget,
+      summary: raw.summary,
+      currency: raw.currency,
+      totalBudget: raw.totalBudget,
       days: normalizedDays,
     };
     return trip;
